@@ -48,7 +48,7 @@ jobs:
 
             - name: Run Go tests
               env:
-                  DATABASE_URL: postgres://fluxen_ci:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:${{ job.services.postgres.ports[5432] }}/fluxen_ci?sslmode=disable
+                  DATABASE_URL: postgres://fluxen_ci:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/fluxen_ci?sslmode=disable
               run: go test -count=1 ./...
 
     frontend:
