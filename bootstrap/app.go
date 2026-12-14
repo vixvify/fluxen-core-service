@@ -9,10 +9,13 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/web"
 
+	openapi "github.com/webville-dev/laravel-go-openapi"
+
 	"app/commands"
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/docs"
 	"app/jobs"
 	"app/listeners"
 	"app/models"
@@ -29,6 +32,19 @@ func Options() laravel.Options {
 			Channels: routes.Channels,
 			Health:   "/up",
 		},
+
+		Packages: []laravel.Package{
+			openapi.New(openapi.Options{
+				Title:       "Fluxen Core Service",
+				Version:     "1.0.0",
+				Description: "Fluxen Core Service API Documentation",
+				Spec:        docs.Files,
+				UI:          openapi.SwaggerUI,
+				Path:        "/docs",
+				SpecPath:    "/docs/openapi.json",
+			}),
+		},
+
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			m.Web.Append(auth.Session[models.User]{})
 
@@ -37,6 +53,7 @@ func Options() laravel.Options {
 				ErrorPage: "Error",
 			})
 		},
+
 		Views: resources.Views,
 
 		Drivers:    []db.Driver{postgres.Driver},
