@@ -1,4 +1,4 @@
-package apitokens
+package auth
 
 import (
 	"errors"

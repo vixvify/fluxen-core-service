@@ -8,25 +8,24 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
-	"app/handlers/apitokens"
+	authhandlers "app/handlers/auth"
 	"app/handlers/queuejobs"
-	"app/handlers/users"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
 
 	accounts := route.Prefix("/auth")
-	accounts.Post("/register", users.Register).
+	accounts.Post("/register", authhandlers.Register).
 		Limits(web.Limits{Body: 4 << 10}).
 		Middleware(middleware.ThrottlePerMinute(5).WithBucket("api-register"))
-	accounts.Post("/login", apitokens.Login).
+	accounts.Post("/login", authhandlers.Login).
 		Limits(web.Limits{Body: 4 << 10}).
 		Middleware(middleware.ThrottlePerMinute(10).WithBucket("api-login"))
 
-	signedIn := route.Middleware(auth.Via(apitokens.UserFromBearerToken))
-	signedIn.Get("/auth/me", users.GetProfile)
-	signedIn.Post("/auth/logout", apitokens.Logout)
+	signedIn := route.Middleware(auth.Via(authhandlers.UserFromBearerToken))
+	signedIn.Get("/auth/me", authhandlers.GetProfile)
+	signedIn.Post("/auth/logout", authhandlers.Logout)
 
 	jobs := signedIn.Prefix("/jobs")
 	jobs.Get("/", queuejobs.List)
