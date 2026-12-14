@@ -17,23 +17,23 @@ func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
 
 	accounts := route.Prefix("/auth")
-	accounts.Post("/register", users.Store).
+	accounts.Post("/register", users.Register).
 		Limits(web.Limits{Body: 4 << 10}).
 		Middleware(middleware.ThrottlePerMinute(5).WithBucket("api-register"))
-	accounts.Post("/login", apitokens.Store).
+	accounts.Post("/login", apitokens.Login).
 		Limits(web.Limits{Body: 4 << 10}).
 		Middleware(middleware.ThrottlePerMinute(10).WithBucket("api-login"))
 
-	signedIn := route.Middleware(auth.Via(apitokens.User))
-	signedIn.Get("/auth/me", users.Show)
-	signedIn.Post("/auth/logout", apitokens.Destroy)
+	signedIn := route.Middleware(auth.Via(apitokens.UserFromBearerToken))
+	signedIn.Get("/auth/me", users.GetProfile)
+	signedIn.Post("/auth/logout", apitokens.Logout)
 
 	jobs := signedIn.Prefix("/jobs")
-	jobs.Get("/", queuejobs.Index)
-	jobs.Post("/", queuejobs.Store).Limits(web.Limits{Body: 64 << 10})
-	jobs.Get("/{job}", queuejobs.Show)
+	jobs.Get("/", queuejobs.List)
+	jobs.Post("/", queuejobs.Enqueue).Limits(web.Limits{Body: 64 << 10})
+	jobs.Get("/{job}", queuejobs.Get)
 	jobs.Patch("/{job}", queuejobs.Update).Limits(web.Limits{Body: 64 << 10})
-	jobs.Delete("/{job}", queuejobs.Destroy)
+	jobs.Delete("/{job}", queuejobs.Cancel)
 }
 
 func version(*web.Request) *web.Response {

@@ -27,7 +27,7 @@ func (f *registration) Rules() validation.Rules {
 	)
 }
 
-func Store(r *web.Request) *web.Response {
+func Register(r *web.Request) *web.Response {
 	var form registration
 	if err := r.ValidateInto(&form); err != nil {
 		return web.Fail(err)
@@ -47,6 +47,6 @@ func Store(r *web.Request) *web.Response {
 	return web.JSON(user).WithStatus(http.StatusCreated)
 }
 
-func Show(r *web.Request) *web.Response {
+func GetProfile(r *web.Request) *web.Response {
 	return web.JSON(models.CurrentUser(r)).WithHeader("Cache-Control", "no-store")
 }

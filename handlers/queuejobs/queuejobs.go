@@ -20,7 +20,7 @@ type jobInput struct {
 	Payload jsontext.Value               `json:"payload"`
 }
 
-func Index(r *web.Request) *web.Response {
+func List(r *web.Request) *web.Response {
 	var filter struct {
 		Status models.QueueJobStatus `json:"status"`
 	}
@@ -41,7 +41,7 @@ func Index(r *web.Request) *web.Response {
 	return web.JSON(jobs)
 }
 
-func Store(r *web.Request) *web.Response {
+func Enqueue(r *web.Request) *web.Response {
 	form, failure := readJobInput(r, true)
 	if failure != nil {
 		return failure
@@ -54,7 +54,7 @@ func Store(r *web.Request) *web.Response {
 	return web.JSON(job).WithStatus(http.StatusCreated)
 }
 
-func Show(r *web.Request) *web.Response {
+func Get(r *web.Request) *web.Response {
 	id, err := r.PathInt("job")
 	if err != nil {
 		return web.Fail(err)
@@ -92,7 +92,7 @@ func Update(r *web.Request) *web.Response {
 	return web.JSON(job)
 }
 
-func Destroy(r *web.Request) *web.Response {
+func Cancel(r *web.Request) *web.Response {
 	id, err := r.PathInt("job")
 	if err != nil {
 		return web.Fail(err)

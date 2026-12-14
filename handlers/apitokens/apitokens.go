@@ -26,7 +26,7 @@ func (f *credentials) Rules() validation.Rules {
 	)
 }
 
-func Store(r *web.Request) *web.Response {
+func Login(r *web.Request) *web.Response {
 	var form credentials
 	if err := r.ValidateInto(&form); err != nil {
 		return web.Fail(err)
@@ -50,7 +50,7 @@ func Store(r *web.Request) *web.Response {
 	}{token.Value, "Bearer", token.ExpiresAt}).WithHeader("Cache-Control", "no-store")
 }
 
-func Destroy(r *web.Request) *web.Response {
+func Logout(r *web.Request) *web.Response {
 	if err := services.From(r).Accounts.Logout(r, r.BearerToken()); err != nil {
 		return web.Fail(err)
 	}
@@ -58,6 +58,6 @@ func Destroy(r *web.Request) *web.Response {
 	return web.NoContent()
 }
 
-func User(r *web.Request) (*models.User, error) {
+func UserFromBearerToken(r *web.Request) (*models.User, error) {
 	return services.From(r).Accounts.UserForToken(r, r.BearerToken())
 }
