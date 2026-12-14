@@ -2,7 +2,15 @@
 
 ## Fluxen Queue API
 
-Configure `APP_KEY` and the PostgreSQL `DATABASE_URL` in `.env`, then run the migrations and start the API.
+For local PostgreSQL 18, copy the PostgreSQL settings from `.env.example` into `.env` and set `POSTGRES_PASSWORD` to a generated URL-safe password, such as a random hexadecimal string. The example `DATABASE_URL` uses the same settings as Compose. Set `POSTGRES_PORT` to a different port if port 5432 is already in use.
+
+```sh
+docker compose up --build --wait postgres
+```
+
+Compose binds PostgreSQL to `127.0.0.1` and keeps the database in the `postgres-data` volume. The database name, username, and password initialize a new volume on its first start. Run `docker compose stop postgres` to stop the service while keeping its data.
+
+Configure `APP_KEY` in `.env`, then run the migrations and start the API. If you use an existing PostgreSQL instance, set `DATABASE_URL` to its connection string.
 
 ```sh
 go run . migrate
