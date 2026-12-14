@@ -48,7 +48,6 @@ func (QueueJobs) Find(ctx context.Context, userID, id int64) (models.QueueJob, e
 	return job, queueJobError(err)
 }
 
-// UpdateIfStatus returns the current job when its status differs from expected.
 func (QueueJobs) UpdateIfStatus(ctx context.Context, userID, id int64, expected models.QueueJobStatus, changes QueueJobChanges) (models.QueueJob, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.QueueJob, error) {
 		job, err := ownedQueueJobs(userID).LockForUpdate().Find(ctx, id)
