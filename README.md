@@ -1,5 +1,39 @@
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
+## Fluxen Queue API
+
+Configure `APP_KEY` and the PostgreSQL `DATABASE_URL` in `.env`, then run the migrations and start the API.
+
+```sh
+go run . migrate
+go run . serve
+```
+
+Send JSON bodies with `Content-Type: application/json`. After login, use `Authorization: Bearer <access_token>` on protected endpoints. A token lasts 24 hours. Logging out revokes the token used for that request.
+
+| Method and path | Body or query | Success |
+| --- | --- | --- |
+| `POST /api/auth/register` | `name`, `email`, `password` | `201` with the user |
+| `POST /api/auth/login` | `email`, `password` | `200` with `access_token`, `token_type`, `expires_at` |
+| `GET /api/auth/me` | Bearer token | `200` with the current user |
+| `POST /api/auth/logout` | Bearer token | `204` |
+| `POST /api/jobs` | `type` and `payload` | `201` with a `pending` job |
+| `GET /api/jobs` | Optional `status` (`pending` or `canceled`) and `page` | `200` with 25 jobs per page, newest first |
+| `GET /api/jobs/{id}` | Bearer token | `200` with the job |
+| `PATCH /api/jobs/{id}` | `type`, `payload`, or both | `200` with the updated job |
+| `DELETE /api/jobs/{id}` | Bearer token | `204` after canceling the job |
+
+Registration requires a password of at least 12 characters and at most 72 bytes. All job routes require authentication and are scoped to the current user. A `payload` is a JSON object. A job `type` starts with a letter or digit and accepts up to 100 ASCII letters, digits, and `._:-` characters. The create and update endpoints accept request bodies up to 64 KiB.
+
+```json
+{
+  "type": "email.send",
+  "payload": { "recipient_id": 42 }
+}
+```
+
+`PATCH` updates a pending job and replaces its payload when one is supplied. Cancellation keeps the record accessible as `canceled` and returns `204` again if the same job is already canceled. Cross-account job IDs return `404`. Attempting to edit a canceled job returns `409`.
+
 ## About Laravel
 
 Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:

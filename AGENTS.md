@@ -9,6 +9,7 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - `handlers/` — Request handler packages organized by resource.
 - `models/` — Database models (and `CurrentUser`).
 - `services/` — Application services built in `services.New` and accessed via `services.From(ctx)`.
+- `repositories/` — Application data access, including queries, persistence, and database transaction mechanics.
 - `commands/` — Console commands and scheduled tasks.
 - `jobs/` — Queued jobs.
 - `events/` & `listeners/` — Application events and listeners.
@@ -31,7 +32,10 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 - Check the installed framework docs first. Never guess Laravel for Go APIs from Laravel PHP or other Go frameworks—use the `writing-laravel-go-apps` skill to locate and read the exact Markdown docs for the installed `go.laravel.com` version.
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's authorization policy alongside the model (or in `policies/` if the project uses one), and group small sets of events or listeners together rather than splitting every type into its own file.
 - Keep handlers lean and resource-oriented, using standard CRUD actions (`Index`, `Show`, `Create`, `Store`, `Edit`, `Update`, `Destroy`). When an operation doesn't fit those verbs, create a focused sub-resource handler package rather than adding custom verb functions to an existing resource.
-- Write expressive, direct, idiomatic Go. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
+- Route application data operations through handler → service → repository. Handlers read and validate HTTP input, pass the authenticated identity to the service, and map results and errors to HTTP responses. Keep database calls and business decisions out of handlers.
+- Services implement use cases, ownership rules, and state transitions. They take `context.Context`, use concrete repository dependencies wired in `services.New`, and return domain results and errors independent of HTTP.
+- Repositories implement queries, ownership predicates, writes, and the transaction or locking mechanics that make writes atomic. Keep rule and lifecycle decisions in services. Schema migrations, seeds, and test fixtures use the framework's own database APIs.
+- Write expressive, direct, idiomatic Go. Favor clear domain names, short cohesive functions, and concrete dependencies. Introduce an interface only when a caller needs it. Use comments for constraints or decisions a reader cannot infer from the code.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`client.Get`, `client.Post`, etc.) with subsystem fakes (`queuetest.New`, `mailtest.New`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 
 ## Skills
