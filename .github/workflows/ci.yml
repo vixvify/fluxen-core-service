@@ -1,0 +1,79 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+    backend:
+        name: Backend
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+
+        services:
+            postgres:
+                image: postgres:18
+                env:
+                    POSTGRES_DB: fluxen_ci
+                    POSTGRES_USER: fluxen_ci
+                    POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+                ports:
+                    - 5432/tcp
+                options: >-
+                    --health-cmd "pg_isready -h 127.0.0.1 -U fluxen_ci -d fluxen_ci"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+              with:
+                  go-version-file: go.mod
+                  cache-dependency-path: go.sum
+
+            - name: Vet Go packages
+              run: go vet ./...
+
+            - name: Run Go tests
+              env:
+                  DATABASE_URL: postgres://fluxen_ci:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:${{ job.services.postgres.ports[5432] }}/fluxen_ci?sslmode=disable
+              run: go test -count=1 ./...
+
+    frontend:
+        name: Frontend
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: '24'
+                  cache: npm
+
+            - name: Install frontend dependencies
+              run: npm ci
+
+            - name: Check frontend types
+              run: npm run types:check
+
+            - name: Check frontend lint and formatting
+              run: npm run check
+
+            - name: Build frontend assets
+              run: npm run build
