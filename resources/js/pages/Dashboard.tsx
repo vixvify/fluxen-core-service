@@ -17,10 +17,15 @@ function Dashboard(props: Props) {
             <Head title={`${title ?? 'Dashboard'} · Fluxen`} />
             {props.section === 'overview' && <Overview />}
             {props.section === 'jobs' && <Jobs />}
-            {props.section === 'job' && <JobDetails key={`${session?.token.access_token ?? 'guest'}:${props.jobId}`} jobId={props.jobId} />}
+            {props.section === 'job' && (
+                <JobDetails key={`${session?.token.access_token ?? 'guest'}:${props.jobId}`} jobId={props.jobId} />
+            )}
             {props.section === 'queues' && <Queues />}
             {props.section === 'playground' && <Playground key={session?.token.access_token ?? 'guest'} />}
-            {(props.section === 'workers' || props.section === 'scheduled' || props.section === 'projects' || props.section === 'keys') && <ManagementPage section={props.section} />}
+            {(props.section === 'workers' ||
+                props.section === 'scheduled' ||
+                props.section === 'projects' ||
+                props.section === 'keys') && <ManagementPage section={props.section} />}
         </>
     );
 }

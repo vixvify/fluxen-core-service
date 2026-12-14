@@ -59,12 +59,15 @@ export async function requestAPI<T>(path: string, { token, ...options }: APIOpti
     const response = await fetch(path, { ...options, headers, cache: 'no-store' });
     const text = await response.text();
     if (!response.ok) {
-        const fallback = response.status >= 500 ? 'The API is temporarily unavailable.' : `Request failed (${response.status}).`;
+        const fallback =
+            response.status >= 500 ? 'The API is temporarily unavailable.' : `Request failed (${response.status}).`;
         if (response.status >= 500 || !response.headers.get('Content-Type')?.includes('application/json')) {
             throw new APIError(response.status, fallback);
         }
         const error = JSON.parse(text) as { message?: string; errors?: Record<string, string[]> };
-        const details = Object.values(error.errors ?? {}).flat().join(' ');
+        const details = Object.values(error.errors ?? {})
+            .flat()
+            .join(' ');
         throw new APIError(response.status, details || error.message || fallback);
     }
 

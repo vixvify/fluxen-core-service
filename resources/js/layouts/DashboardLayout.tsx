@@ -19,7 +19,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     const [signingOut, setSigningOut] = useState(false);
     const [logoutError, setLogoutError] = useState('');
     const expire = useCallback((token: string) => {
-        setSession((current) => current?.token.access_token === token ? null : current);
+        setSession((current) => (current?.token.access_token === token ? null : current));
     }, []);
 
     useEffect(() => {
@@ -53,19 +53,39 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     return (
         <DashboardAuth.Provider value={{ session, requestSignIn: () => setAuthOpen(true), expire }}>
             <div className="fx-app">
-                {menuOpen && <button className="fx-overlay" type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
+                {menuOpen && (
+                    <button
+                        className="fx-overlay"
+                        type="button"
+                        aria-label="Close navigation"
+                        onClick={() => setMenuOpen(false)}
+                    />
+                )}
                 <aside className={`fx-sidebar${menuOpen ? ' fx-sidebar-open' : ''}`} id="dashboard-navigation">
                     <Link className="fx-brand" href="/dashboard" onClick={() => setMenuOpen(false)}>
-                        <span className="fx-brand-mark" aria-hidden="true"><i /><i /><i /></span>
-                        <span>Fluxen<small>Queue console</small></span>
+                        <span className="fx-brand-mark" aria-hidden="true">
+                            <i />
+                            <i />
+                            <i />
+                        </span>
+                        <span>
+                            Fluxen<small>Queue console</small>
+                        </span>
                     </Link>
                     <nav aria-label="Dashboard">
                         {navigationGroups.map((group) => (
                             <div className="fx-nav-group" key={group.label}>
                                 <p>{group.label}</p>
                                 {group.items.map((item) => (
-                                    <Link key={item.id} className="fx-nav-link" href={item.href} aria-current={active?.id === item.id ? 'page' : undefined} onClick={() => setMenuOpen(false)}>
-                                        <Icon name={item.icon} /><span>{item.label}</span>
+                                    <Link
+                                        key={item.id}
+                                        className="fx-nav-link"
+                                        href={item.href}
+                                        aria-current={active?.id === item.id ? 'page' : undefined}
+                                        onClick={() => setMenuOpen(false)}
+                                    >
+                                        <Icon name={item.icon} />
+                                        <span>{item.label}</span>
                                     </Link>
                                 ))}
                             </div>
@@ -79,25 +99,69 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 <div className="fx-shell">
                     <header className="fx-topbar">
                         <div className="fx-breadcrumb">
-                            <button className="fx-icon-button fx-menu" type="button" aria-label="Toggle navigation" aria-controls="dashboard-navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><Icon name="menu" /></button>
-                            <span className="fx-breadcrumb-root">Workspace</span><span className="fx-breadcrumb-divider" aria-hidden="true">/</span>
-                            {section === 'job' ? <><Link href="/dashboard/jobs">Jobs</Link><span aria-hidden="true">/</span><strong>Job Details</strong></> : <strong>{active?.label}</strong>}
+                            <button
+                                className="fx-icon-button fx-menu"
+                                type="button"
+                                aria-label="Toggle navigation"
+                                aria-controls="dashboard-navigation"
+                                aria-expanded={menuOpen}
+                                onClick={() => setMenuOpen((open) => !open)}
+                            >
+                                <Icon name="menu" />
+                            </button>
+                            <span className="fx-breadcrumb-root">Workspace</span>
+                            <span className="fx-breadcrumb-divider" aria-hidden="true">
+                                /
+                            </span>
+                            {section === 'job' ? (
+                                <>
+                                    <Link href="/dashboard/jobs">Jobs</Link>
+                                    <span aria-hidden="true">/</span>
+                                    <strong>Job Details</strong>
+                                </>
+                            ) : (
+                                <strong>{active?.label}</strong>
+                            )}
                         </div>
                         <div className="fx-top-actions">
                             {session ? (
                                 <details className="fx-account">
-                                    <summary className="fx-avatar" title={session.account.name} aria-label="Account menu">{session.account.name.trim().slice(0, 1).toUpperCase() || '?'}</summary>
+                                    <summary
+                                        className="fx-avatar"
+                                        title={session.account.name}
+                                        aria-label="Account menu"
+                                    >
+                                        {session.account.name.trim().slice(0, 1).toUpperCase() || '?'}
+                                    </summary>
                                     <div className="fx-account-menu">
-                                        <strong>{session.account.name}</strong><small>{session.account.email}</small>
+                                        <strong>{session.account.name}</strong>
+                                        <small>{session.account.email}</small>
                                         {logoutError && <Notice message={logoutError} />}
-                                        <button className="fx-button fx-secondary" type="button" disabled={signingOut} onClick={() => void signOut()}>{signingOut ? 'Signing out…' : 'Sign out'}</button>
+                                        <button
+                                            className="fx-button fx-secondary"
+                                            type="button"
+                                            disabled={signingOut}
+                                            onClick={() => void signOut()}
+                                        >
+                                            {signingOut ? 'Signing out…' : 'Sign out'}
+                                        </button>
                                     </div>
                                 </details>
-                            ) : <button className="fx-button fx-secondary fx-header-signin" type="button" onClick={() => setAuthOpen(true)}>Sign in</button>}
+                            ) : (
+                                <button
+                                    className="fx-button fx-secondary fx-header-signin"
+                                    type="button"
+                                    onClick={() => setAuthOpen(true)}
+                                >
+                                    Sign in
+                                </button>
+                            )}
                             <NewJobLink />
                         </div>
                     </header>
-                    <main className="fx-main" id="dashboard-content">{children}</main>
+                    <main className="fx-main" id="dashboard-content">
+                        {children}
+                    </main>
                 </div>
                 {authOpen && <AuthDialog onClose={() => setAuthOpen(false)} onSignIn={finishSignIn} />}
             </div>
@@ -110,7 +174,11 @@ function AuthDialog({ onClose, onSignIn }: { onClose: () => void; onSignIn: (ses
     const [registering, setRegistering] = useState(false);
     const [working, setWorking] = useState(false);
     const [error, setError] = useState('');
-    const form = useHttp<{ name: string; email: string; password: string }, AccessToken>({ name: '', email: '', password: '' });
+    const form = useHttp<{ name: string; email: string; password: string }, AccessToken>({
+        name: '',
+        email: '',
+        password: '',
+    });
 
     useEffect(() => {
         dialog.current?.showModal();
@@ -126,7 +194,13 @@ function AuthDialog({ onClose, onSignIn }: { onClose: () => void; onSignIn: (ses
             const { data: account } = await requestAPI<Account>('/api/auth/me', { token: token.access_token });
             onSignIn({ token, account });
         } catch (error) {
-            setError(error instanceof APIError ? error.message : registering ? 'Could not finish registration. Check the form or try signing in.' : 'Could not sign in. Check your email and password and try again.');
+            setError(
+                error instanceof APIError
+                    ? error.message
+                    : registering
+                      ? 'Could not finish registration. Check the form or try signing in.'
+                      : 'Could not sign in. Check your email and password and try again.',
+            );
         } finally {
             setWorking(false);
         }
@@ -140,18 +214,72 @@ function AuthDialog({ onClose, onSignIn }: { onClose: () => void; onSignIn: (ses
     }
 
     return (
-        <dialog className="fx-dialog" ref={dialog} onClose={onClose} onCancel={(event) => { if (working) event.preventDefault(); }} aria-labelledby="auth-title">
+        <dialog
+            className="fx-dialog"
+            ref={dialog}
+            onClose={onClose}
+            onCancel={(event) => {
+                if (working) event.preventDefault();
+            }}
+            aria-labelledby="auth-title"
+        >
             <div className="fx-dialog-top">
                 <h2 id="auth-title">{registering ? 'Create an account' : 'Sign in to Fluxen'}</h2>
-                <button className="fx-icon-button" type="button" onClick={onClose} disabled={working} aria-label="Close sign in"><Icon name="close" /></button>
+                <button
+                    className="fx-icon-button"
+                    type="button"
+                    onClick={onClose}
+                    disabled={working}
+                    aria-label="Close sign in"
+                >
+                    <Icon name="close" />
+                </button>
             </div>
             <form className="fx-form" onSubmit={(event) => void submit(event)}>
-                {registering && <label>Name<input autoComplete="name" value={form.data.name} onChange={(event) => form.setData('name', event.currentTarget.value)} maxLength={100} required />{form.errors.name && <small className="fx-field-error">{form.errors.name}</small>}</label>}
-                <label>Email<input type="email" autoComplete="email" value={form.data.email} onChange={(event) => form.setData('email', event.currentTarget.value)} maxLength={254} required />{form.errors.email && <small className="fx-field-error">{form.errors.email}</small>}</label>
-                <label>Password<input type="password" autoComplete={registering ? 'new-password' : 'current-password'} value={form.data.password} onChange={(event) => form.setData('password', event.currentTarget.value)} minLength={registering ? 12 : undefined} required />{form.errors.password && <small className="fx-field-error">{form.errors.password}</small>}</label>
+                {registering && (
+                    <label>
+                        Name
+                        <input
+                            autoComplete="name"
+                            value={form.data.name}
+                            onChange={(event) => form.setData('name', event.currentTarget.value)}
+                            maxLength={100}
+                            required
+                        />
+                        {form.errors.name && <small className="fx-field-error">{form.errors.name}</small>}
+                    </label>
+                )}
+                <label>
+                    Email
+                    <input
+                        type="email"
+                        autoComplete="email"
+                        value={form.data.email}
+                        onChange={(event) => form.setData('email', event.currentTarget.value)}
+                        maxLength={254}
+                        required
+                    />
+                    {form.errors.email && <small className="fx-field-error">{form.errors.email}</small>}
+                </label>
+                <label>
+                    Password
+                    <input
+                        type="password"
+                        autoComplete={registering ? 'new-password' : 'current-password'}
+                        value={form.data.password}
+                        onChange={(event) => form.setData('password', event.currentTarget.value)}
+                        minLength={registering ? 12 : undefined}
+                        required
+                    />
+                    {form.errors.password && <small className="fx-field-error">{form.errors.password}</small>}
+                </label>
                 {error && !form.hasErrors && <Notice message={error} />}
-                <button className="fx-button fx-primary" type="submit" disabled={working}>{working ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}</button>
-                <button className="fx-text-button" type="button" disabled={working} onClick={switchMode}>{registering ? 'Use an existing account' : 'Create an account'}</button>
+                <button className="fx-button fx-primary" type="submit" disabled={working}>
+                    {working ? 'Please wait…' : registering ? 'Create account' : 'Sign in'}
+                </button>
+                <button className="fx-text-button" type="button" disabled={working} onClick={switchMode}>
+                    {registering ? 'Use an existing account' : 'Create an account'}
+                </button>
             </form>
         </dialog>
     );

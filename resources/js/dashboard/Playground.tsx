@@ -34,7 +34,9 @@ export default function Playground() {
 
         const jobType = type.trim();
         if (!typePattern.test(jobType)) {
-            setError('Enter a job type with up to 100 letters, digits, or ._:- characters, starting with a letter or digit.');
+            setError(
+                'Enter a job type with up to 100 letters, digits, or ._:- characters, starting with a letter or digit.',
+            );
             return;
         }
         try {
@@ -68,18 +70,83 @@ export default function Playground() {
             <Heading title="Playground" description="Submit a test job and inspect the response from the Queue API." />
             <div className="fx-play-grid">
                 <section className="fx-card">
-                    <div className="fx-card-head"><h2>Request</h2><label className="fx-example"><span className="sr-only">Load an example</span><select value="" onChange={(e) => loadExample(e.currentTarget.value as keyof typeof examples)} disabled={busy}><option value="" disabled>Load example</option>{Object.keys(examples).map((example) => <option key={example}>{example}</option>)}</select></label></div>
+                    <div className="fx-card-head">
+                        <h2>Request</h2>
+                        <label className="fx-example">
+                            <span className="sr-only">Load an example</span>
+                            <select
+                                value=""
+                                onChange={(e) => loadExample(e.currentTarget.value as keyof typeof examples)}
+                                disabled={busy}
+                            >
+                                <option value="" disabled>
+                                    Load example
+                                </option>
+                                {Object.keys(examples).map((example) => (
+                                    <option key={example}>{example}</option>
+                                ))}
+                            </select>
+                        </label>
+                    </div>
                     <div className="fx-editor fx-form">
-                        <div className="fx-endpoint"><strong>POST</strong><code>/api/jobs</code></div>
-                        <label>Job type<input value={type} maxLength={100} onChange={(e) => setType(e.currentTarget.value)} disabled={busy || !session} /></label>
-                        <label>Payload <small>JSON object</small><textarea rows={9} spellCheck={false} value={payload} onChange={(e) => setPayload(e.currentTarget.value)} disabled={busy || !session} /></label>
+                        <div className="fx-endpoint">
+                            <strong>POST</strong>
+                            <code>/api/jobs</code>
+                        </div>
+                        <label>
+                            Job type
+                            <input
+                                value={type}
+                                maxLength={100}
+                                onChange={(e) => setType(e.currentTarget.value)}
+                                disabled={busy || !session}
+                            />
+                        </label>
+                        <label>
+                            Payload <small>JSON object</small>
+                            <textarea
+                                rows={9}
+                                spellCheck={false}
+                                value={payload}
+                                onChange={(e) => setPayload(e.currentTarget.value)}
+                                disabled={busy || !session}
+                            />
+                        </label>
                         {error && <Notice message={error} />}
-                        {session ? <button className="fx-button fx-primary" type="button" onClick={() => void createJob()} disabled={busy}><Icon name="playground" />{busy ? 'Sending…' : 'Send job'}</button> : <SignInButton />}
+                        {session ? (
+                            <button
+                                className="fx-button fx-primary"
+                                type="button"
+                                onClick={() => void createJob()}
+                                disabled={busy}
+                            >
+                                <Icon name="playground" />
+                                {busy ? 'Sending…' : 'Send job'}
+                            </button>
+                        ) : (
+                            <SignInButton />
+                        )}
                     </div>
                 </section>
                 <section className="fx-card">
-                    <div className="fx-card-head"><h2>Response</h2>{result && <span className="fx-success">201 Created</span>}</div>
-                    {result ? <div className="fx-response" aria-live="polite"><pre className="fx-code fx-raw-record">{result.text}</pre><Link className="fx-inline-link" href={`/dashboard/jobs/${result.job.id}`}>View job #{result.job.id}<Icon name="arrow" /></Link></div> : <Empty icon="playground" title={busy ? 'Waiting for the API…' : 'Send a job to see its response'} />}
+                    <div className="fx-card-head">
+                        <h2>Response</h2>
+                        {result && <span className="fx-success">201 Created</span>}
+                    </div>
+                    {result ? (
+                        <div className="fx-response" aria-live="polite">
+                            <pre className="fx-code fx-raw-record">{result.text}</pre>
+                            <Link className="fx-inline-link" href={`/dashboard/jobs/${result.job.id}`}>
+                                View job #{result.job.id}
+                                <Icon name="arrow" />
+                            </Link>
+                        </div>
+                    ) : (
+                        <Empty
+                            icon="playground"
+                            title={busy ? 'Waiting for the API…' : 'Send a job to see its response'}
+                        />
+                    )}
                 </section>
             </div>
         </>
