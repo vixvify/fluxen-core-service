@@ -3,17 +3,12 @@ package services
 import (
 	"context"
 	"encoding/json/jsontext"
-	"errors"
 
+	"go.laravel.com/db"
 	"go.laravel.com/pagination"
 
 	"app/models"
 	"app/repositories"
-)
-
-var (
-	ErrQueueJobNotFound   = repositories.ErrQueueJobNotFound
-	ErrQueueJobNotPending = errors.New("queue job is not pending")
 )
 
 type QueueJobs struct {
@@ -29,17 +24,24 @@ func (q QueueJobs) Create(ctx context.Context, userID int64, jobType string, pay
 }
 
 func (q QueueJobs) Find(ctx context.Context, userID, jobID int64) (models.QueueJob, error) {
-	return q.repository.Find(ctx, userID, jobID)
+	job, err := q.repository.Find(ctx, userID, jobID)
+	if err != nil {
+		return job, jobLookupError(err)
+	}
+	return job, nil
 }
 
 func (q QueueJobs) Update(ctx context.Context, userID, jobID int64, jobType *string, payload jsontext.Value) (models.QueueJob, error) {
 	job, err := q.repository.UpdateIfStatus(ctx, userID, jobID, models.QueueJobPending, repositories.QueueJobChanges{
 		Type: jobType, Payload: payload,
 	})
-	if err == nil && job.Status != models.QueueJobPending {
-		return job, ErrQueueJobNotPending
+	if err != nil {
+		return job, jobLookupError(err)
 	}
-	return job, err
+	if job.Status != models.QueueJobPending {
+		return job, fail(ErrorConflict, "Only pending jobs can be edited.")
+	}
+	return job, nil
 }
 
 func (q QueueJobs) Cancel(ctx context.Context, userID, jobID int64) error {
@@ -47,8 +49,18 @@ func (q QueueJobs) Cancel(ctx context.Context, userID, jobID int64) error {
 	job, err := q.repository.UpdateIfStatus(ctx, userID, jobID, models.QueueJobPending, repositories.QueueJobChanges{
 		Status: &canceled,
 	})
-	if err == nil && job.Status != canceled {
-		return ErrQueueJobNotPending
+	if err != nil {
+		return jobLookupError(err)
+	}
+	if job.Status != canceled {
+		return fail(ErrorConflict, "Only pending jobs can be canceled.")
+	}
+	return nil
+}
+
+func jobLookupError(err error) error {
+	if db.IsNotFound(err) {
+		return fail(ErrorNotFound, "Not Found")
 	}
 	return err
 }

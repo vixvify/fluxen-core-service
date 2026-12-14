@@ -1,16 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
-import {
-    APIError,
-    errorMessage,
-    formatDate,
-    requestAPI,
-    useAPIQuery,
-    useDashboardAuth,
-    type JobPage,
-    type QueueJob,
-} from './api';
+import { APIError, errorMessage, formatDate, requestAPI, useAPIQuery, useDashboardAuth, type QueueJob } from './api';
 import { Busy, Empty, Icon, JobTable, NewJobLink, Notice, SignInButton, Status, type IconName } from './ui';
 
 export function Heading({ title, description }: { title: string; description: string }) {
@@ -24,15 +15,15 @@ export function Heading({ title, description }: { title: string; description: st
 
 export function Overview() {
     const { session } = useDashboardAuth();
-    const recent = useAPIQuery<JobPage>('/api/jobs', true);
-    const pending = useAPIQuery<JobPage>('/api/jobs?status=pending', true);
-    const canceled = useAPIQuery<JobPage>('/api/jobs?status=canceled', true);
-    const pendingCount = pending.data?.total;
-    const canceledCount = canceled.data?.total;
+    const recent = useAPIQuery<QueueJob[]>('/api/jobs', true);
+    const pending = useAPIQuery<QueueJob[]>('/api/jobs?status=pending', true);
+    const canceled = useAPIQuery<QueueJob[]>('/api/jobs?status=canceled', true);
+    const pendingCount = pending.meta?.total;
+    const canceledCount = canceled.meta?.total;
     const distribution = (pendingCount ?? 0) + (canceledCount ?? 0);
     const fraction = distribution > 0 ? ((pendingCount ?? 0) * 100) / distribution : 0;
     const metrics = [
-        { title: 'Total jobs', value: recent.data?.total, icon: 'jobs', href: '/dashboard/jobs', tone: 'violet' },
+        { title: 'Total jobs', value: recent.meta?.total, icon: 'jobs', href: '/dashboard/jobs', tone: 'violet' },
         {
             title: 'Pending',
             value: pendingCount,
@@ -111,8 +102,8 @@ export function Overview() {
                         <Empty title="Sign in to view recent jobs" />
                     ) : recent.error ? (
                         <Notice message={recent.error} />
-                    ) : recent.data?.data.length ? (
-                        <JobTable jobs={recent.data.data.slice(0, 5)} />
+                    ) : recent.data?.length ? (
+                        <JobTable jobs={recent.data.slice(0, 5)} />
                     ) : recent.loading ? (
                         <Busy label="Loading recent jobs…" />
                     ) : (
@@ -135,7 +126,7 @@ export function Overview() {
                             aria-hidden="true"
                         >
                             <div>
-                                <strong>{recent.data?.total.toLocaleString('en') ?? '—'}</strong>
+                                <strong>{recent.meta?.total.toLocaleString('en') ?? '—'}</strong>
                                 <span>Total jobs</span>
                             </div>
                         </div>
@@ -176,7 +167,7 @@ export function Jobs() {
     const selection = params.get('status');
     const status = selection === 'pending' || selection === 'canceled' ? selection : '';
     const page = Number(params.get('page')) || 1;
-    const { data, error, loading, reload } = useAPIQuery<JobPage>(jobListURL('/api/jobs', status, page), true);
+    const { data, meta, error, loading, reload } = useAPIQuery<QueueJob[]>(jobListURL('/api/jobs', status, page), true);
     const filters = [
         { label: 'All jobs', value: '' },
         { label: 'Pending', value: 'pending' },
@@ -217,34 +208,34 @@ export function Jobs() {
                     </Empty>
                 ) : error ? (
                     <Notice message={error} />
-                ) : data?.data.length ? (
-                    <JobTable jobs={data.data} />
+                ) : data?.length ? (
+                    <JobTable jobs={data} />
                 ) : loading ? (
                     <Busy label="Loading jobs…" />
                 ) : (
                     <Empty title={status ? `No ${status} jobs` : 'No jobs yet'}>{!status && <NewJobLink />}</Empty>
                 )}
-                {data && (data.total > 0 || data.current_page > 1) && (
+                {meta && (meta.total > 0 || meta.current_page > 1) && (
                     <div className="fx-pagination">
                         <span>
-                            {data.total.toLocaleString('en')} {data.total === 1 ? 'job' : 'jobs'}
+                            {meta.total.toLocaleString('en')} {meta.total === 1 ? 'job' : 'jobs'}
                         </span>
                         <div>
-                            {data.current_page > 1 && (
+                            {meta.current_page > 1 && (
                                 <Link
                                     className="fx-button fx-secondary"
-                                    href={jobListURL('/dashboard/jobs', status, data.current_page - 1)}
+                                    href={jobListURL('/dashboard/jobs', status, meta.current_page - 1)}
                                 >
                                     Previous
                                 </Link>
                             )}
                             <span>
-                                Page {data.current_page} of {data.last_page}
+                                Page {meta.current_page} of {meta.last_page}
                             </span>
-                            {data.current_page < data.last_page && (
+                            {meta.current_page < meta.last_page && (
                                 <Link
                                     className="fx-button fx-secondary"
-                                    href={jobListURL('/dashboard/jobs', status, data.current_page + 1)}
+                                    href={jobListURL('/dashboard/jobs', status, meta.current_page + 1)}
                                 >
                                     Next
                                 </Link>
@@ -378,8 +369,8 @@ export function JobDetails({ jobId }: { jobId: string }) {
 
 export function Queues() {
     const { session } = useDashboardAuth();
-    const pending = useAPIQuery<JobPage>('/api/jobs?status=pending', true);
-    const canceled = useAPIQuery<JobPage>('/api/jobs?status=canceled', true);
+    const pending = useAPIQuery<QueueJob[]>('/api/jobs?status=pending', true);
+    const canceled = useAPIQuery<QueueJob[]>('/api/jobs?status=canceled', true);
 
     return (
         <>
@@ -417,8 +408,8 @@ export function Queues() {
                                             <strong>Shared queue</strong>
                                         </td>
                                         <td>PostgreSQL</td>
-                                        <td>{pending.data?.total.toLocaleString('en') ?? '—'}</td>
-                                        <td>{canceled.data?.total.toLocaleString('en') ?? '—'}</td>
+                                        <td>{pending.meta?.total.toLocaleString('en') ?? '—'}</td>
+                                        <td>{canceled.meta?.total.toLocaleString('en') ?? '—'}</td>
                                     </tr>
                                 </tbody>
                             </table>

@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/apiresponse"
 	authhandlers "app/handlers/auth"
 	"app/handlers/queuejobs"
 )
@@ -36,5 +37,5 @@ func API(route *routing.Router, cfg *config.Config) {
 }
 
 func version(*web.Request) *web.Response {
-	return web.JSON(map[string]string{"laravel": laravel.Version})
+	return apiresponse.OK(map[string]string{"laravel": laravel.Version})
 }

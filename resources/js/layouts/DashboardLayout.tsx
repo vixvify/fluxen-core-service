@@ -1,7 +1,15 @@
 import { Link, useHttp, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
-import { APIError, DashboardAuth, requestAPI, type AccessToken, type Account, type Session } from '../dashboard/api';
+import {
+    APIError,
+    DashboardAuth,
+    requestAPI,
+    type AccessToken,
+    type Account,
+    type APIEnvelope,
+    type Session,
+} from '../dashboard/api';
 import { sections, type DashboardSection } from '../dashboard/navigation';
 import { Icon, NewJobLink, Notice } from '../dashboard/ui';
 
@@ -174,7 +182,7 @@ function AuthDialog({ onClose, onSignIn }: { onClose: () => void; onSignIn: (ses
     const [registering, setRegistering] = useState(false);
     const [working, setWorking] = useState(false);
     const [error, setError] = useState('');
-    const form = useHttp<{ name: string; email: string; password: string }, AccessToken>({
+    const form = useHttp<{ name: string; email: string; password: string }, APIEnvelope<AccessToken>>({
         name: '',
         email: '',
         password: '',
@@ -190,7 +198,7 @@ function AuthDialog({ onClose, onSignIn }: { onClose: () => void; onSignIn: (ses
         setError('');
         try {
             if (registering) await form.post('/api/auth/register');
-            const token = await form.post('/api/auth/login');
+            const { data: token } = await form.post('/api/auth/login');
             const { data: account } = await requestAPI<Account>('/api/auth/me', { token: token.access_token });
             onSignIn({ token, account });
         } catch (error) {

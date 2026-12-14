@@ -34,6 +34,24 @@ Registration requires a password of at least 12 characters and at most 72 bytes.
 
 `PATCH` updates a pending job and replaces its payload when one is supplied. Cancellation keeps the record accessible as `canceled` and returns `204` again if the same job is already canceled. Cross-account job IDs return `404`. Attempting to edit a canceled job returns `409`.
 
+### Response format
+
+Successful JSON responses contain `success: true` and `data`. A paginated response puts the rows in `data` and includes `current_page`, `last_page`, `per_page`, and `total` under `meta`.
+
+```json
+{"success":true,"data":[],"meta":{"current_page":1,"last_page":1,"per_page":25,"total":0}}
+```
+
+Error responses contain `success: false` and a readable `message`. Validation failures also include `errors`, which maps each invalid field to its messages.
+
+```json
+{"success":false,"message":"The payload must be a JSON object.","errors":{"payload":["The payload must be a JSON object."]}}
+```
+
+Logout and job cancellation return `204 No Content` with an empty body.
+
+Regenerate the OpenAPI contract with `npm run openapi:generate`.
+
 ## About Laravel
 
 Laravel for Go is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:

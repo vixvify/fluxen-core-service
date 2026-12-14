@@ -16,6 +16,7 @@ import (
 	"app/database/schema"
 	"app/database/seeders"
 	"app/docs"
+	"app/handlers/apiresponse"
 	"app/jobs"
 	"app/listeners"
 	"app/models"
@@ -32,6 +33,7 @@ func Options() laravel.Options {
 			Channels: routes.Channels,
 			Health:   "/up",
 		},
+		Errors: web.Errors{Respond: apiresponse.FormatError},
 
 		Packages: []laravel.Package{
 			openapi.New(openapi.Options{

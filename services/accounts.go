@@ -6,12 +6,12 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/hash"
 
 	"app/models"
@@ -21,11 +21,6 @@ import (
 const (
 	tokenBytes    = 32
 	tokenLifetime = 24 * time.Hour
-)
-
-var (
-	ErrEmailTaken         = repositories.ErrEmailTaken
-	ErrInvalidCredentials = errors.New("invalid credentials")
 )
 
 type Accounts struct {
@@ -43,19 +38,30 @@ func (a Accounts) Register(ctx context.Context, name, email, password string) (m
 		return models.User{}, fmt.Errorf("hash account password: %w", err)
 	}
 	user := models.User{Name: name, Email: strings.ToLower(email), Password: passwordHash}
-	err = a.repository.CreateUser(ctx, &user)
+	taken, err := a.repository.EmailExists(ctx, user.Email)
+	if err != nil {
+		return models.User{}, err
+	}
+	if !taken {
+		err = a.repository.CreateUser(ctx, &user)
+		taken = db.IsUniqueViolation(err)
+	}
+	if taken {
+		return models.User{}, invalid("email", "The email has already been taken.")
+	}
 	return user, err
 }
 
 func (a Accounts) Login(ctx context.Context, email, password string) (AccessToken, error) {
 	user, err := a.checkCredentials(ctx, email, password)
-	if errors.Is(err, ErrInvalidCredentials) {
-		if normalized := strings.ToLower(email); normalized != email {
-			user, err = a.checkCredentials(ctx, normalized, password)
-		}
+	if normalized := strings.ToLower(email); err == nil && user == nil && normalized != email {
+		user, err = a.checkCredentials(ctx, normalized, password)
 	}
 	if err != nil {
 		return AccessToken{}, err
+	}
+	if user == nil {
+		return AccessToken{}, fail(ErrorUnauthorized, "The email or password is incorrect.")
 	}
 
 	var secret [tokenBytes]byte
@@ -78,12 +84,16 @@ func (a Accounts) UserForToken(ctx context.Context, token string) (*models.User,
 	if len(token) != base64.RawURLEncoding.EncodedLen(tokenBytes) {
 		return nil, nil
 	}
-	return a.repository.FindUserByToken(ctx, tokenDigest(token), date.Now(ctx))
+	user, err := a.repository.FindUserByToken(ctx, tokenDigest(token), date.Now(ctx))
+	if db.IsNotFound(err) {
+		return nil, nil
+	}
+	return user, err
 }
 
 func (a Accounts) checkCredentials(ctx context.Context, email, password string) (*models.User, error) {
 	user, err := a.repository.FindUserByEmail(ctx, email)
-	if err != nil {
+	if err != nil && !db.IsNotFound(err) {
 		return nil, err
 	}
 	var storedHash string
@@ -92,7 +102,7 @@ func (a Accounts) checkCredentials(ctx context.Context, email, password string) 
 	}
 	hasher := hash.From(ctx)
 	if !hasher.CheckLogin(password, storedHash) {
-		return nil, ErrInvalidCredentials
+		return nil, nil
 	}
 	if hasher.NeedsRehash(storedHash) {
 		newHash, err := hasher.Make(password)

@@ -16,21 +16,24 @@ func TestAPIAccountCanRegisterLoginAndRevokeOnlyTheCurrentToken(t *testing.T) {
 	client := tests.New(t)
 	credentials := map[string]string{"name": "Example User", "email": "Taylor@example.com", "password": "short"}
 	client.PostJSON("/api/auth/register", credentials).AssertUnprocessable().
-		AssertJSONCount("errors.password", 1)
+		AssertJSONPath("success", false).AssertJSONCount("errors.password", 1)
 	credentials["password"] = testPassword
 	client.PostJSON("/api/auth/register", credentials).AssertCreated().
-		AssertJSONPath("email", "taylor@example.com").AssertJSONMissingPath("password")
+		AssertJSONPath("success", true).AssertJSONPath("data.email", "taylor@example.com").
+		AssertJSONMissingPath("data.password")
 	client.PostJSON("/api/auth/register", credentials).AssertUnprocessable().
 		AssertJSONCount("errors.email", 1)
 
-	client.PostJSON("/api/auth/login", map[string]string{"email": credentials["email"], "password": "incorrect"}).
-		AssertUnauthorized()
+	for _, email := range []string{credentials["email"], "missing@example.com"} {
+		client.PostJSON("/api/auth/login", map[string]string{"email": email, "password": "incorrect"}).
+			AssertUnauthorized().AssertJSONPath("success", false).AssertJSONPath("message", "The email or password is incorrect.")
+	}
 	client.GetJSON("/api/auth/me").AssertUnauthorized()
 
 	first := client.WithToken(loginAPIAccount(t, client, credentials["email"]))
 	second := client.WithToken(loginAPIAccount(t, client, credentials["email"]))
-	first.GetJSON("/api/auth/me").AssertOK().AssertJSONPath("name", credentials["name"]).
-		AssertJSONMissingPath("password")
+	first.GetJSON("/api/auth/me").AssertOK().AssertJSONPath("data.name", credentials["name"]).
+		AssertJSONMissingPath("data.password")
 	first.PostJSON("/api/auth/logout", nil).AssertNoContent()
 	first.GetJSON("/api/auth/me").AssertUnauthorized()
 	second.GetJSON("/api/auth/me").AssertOK()
@@ -55,7 +58,7 @@ func registerAPIAccount(client *laraveltest.Client, email string) {
 func loginAPIAccount(t *testing.T, client *laraveltest.Client, email string) string {
 	t.Helper()
 	response := client.PostJSON("/api/auth/login", map[string]string{"email": email, "password": testPassword}).
-		AssertOK().AssertHeader("Cache-Control", "no-store").AssertJSONPath("token_type", "Bearer")
+		AssertOK().AssertHeader("Cache-Control", "no-store").AssertJSONPath("data.token_type", "Bearer")
 	return decodeAPIResponse[struct {
 		AccessToken string `json:"access_token"`
 	}](t, response.Body).AccessToken
@@ -63,9 +66,15 @@ func loginAPIAccount(t *testing.T, client *laraveltest.Client, email string) str
 
 func decodeAPIResponse[T any](t *testing.T, body string) T {
 	t.Helper()
-	var decoded T
+	var decoded struct {
+		Success bool `json:"success"`
+		Data    T    `json:"data"`
+	}
 	if err := json.Unmarshal([]byte(body), &decoded); err != nil {
 		t.Fatalf("decode API response: %v", err)
 	}
-	return decoded
+	if !decoded.Success {
+		t.Fatal("expected an API success envelope")
+	}
+	return decoded.Data
 }

@@ -1,14 +1,12 @@
 package auth
 
 import (
-	"errors"
-	"net/http"
-
 	"go.laravel.com/hash"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/handlers/apiresponse"
 	"app/models"
 	"app/services"
 )
@@ -37,16 +35,13 @@ func Register(r *web.Request) *web.Response {
 	}
 
 	user, err := services.From(r).Accounts.Register(r, form.Name, form.Email, form.Password)
-	if errors.Is(err, services.ErrEmailTaken) {
-		return web.Invalid("email", "The email has already been taken.")
-	}
 	if err != nil {
-		return web.Fail(err)
+		return apiresponse.Error(err)
 	}
 
-	return web.JSON(user).WithStatus(http.StatusCreated)
+	return apiresponse.Created(user)
 }
 
 func GetProfile(r *web.Request) *web.Response {
-	return web.JSON(models.CurrentUser(r)).WithHeader("Cache-Control", "no-store")
+	return apiresponse.OK(*models.CurrentUser(r)).WithHeader("Cache-Control", "no-store")
 }

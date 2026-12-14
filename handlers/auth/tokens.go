@@ -1,8 +1,6 @@
 package auth
 
 import (
-	"errors"
-	"net/http"
 	"time"
 
 	"go.laravel.com/hash"
@@ -10,6 +8,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/handlers/apiresponse"
 	"app/models"
 	"app/services"
 )
@@ -19,6 +18,12 @@ type credentials struct {
 	Password string `json:"password"`
 }
 
+type tokenResponse struct {
+	AccessToken string    `json:"access_token"`
+	TokenType   string    `json:"token_type"`
+	ExpiresAt   time.Time `json:"expires_at"`
+}
+
 func (f *credentials) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(254)),
@@ -26,6 +31,7 @@ func (f *credentials) Rules() validation.Rules {
 	)
 }
 
+//openapi:response 401 @error "The email or password is incorrect."
 func Login(r *web.Request) *web.Response {
 	var form credentials
 	if err := r.ValidateInto(&form); err != nil {
@@ -36,23 +42,16 @@ func Login(r *web.Request) *web.Response {
 	}
 
 	token, err := services.From(r).Accounts.Login(r, form.Email, form.Password)
-	if errors.Is(err, services.ErrInvalidCredentials) {
-		return web.Abortf(http.StatusUnauthorized, "The email or password is incorrect.")
-	}
 	if err != nil {
-		return web.Fail(err)
+		return apiresponse.Error(err)
 	}
 
-	return web.JSON(struct {
-		AccessToken string    `json:"access_token"`
-		TokenType   string    `json:"token_type"`
-		ExpiresAt   time.Time `json:"expires_at"`
-	}{token.Value, "Bearer", token.ExpiresAt}).WithHeader("Cache-Control", "no-store")
+	return apiresponse.OK(tokenResponse{token.Value, "Bearer", token.ExpiresAt}).WithHeader("Cache-Control", "no-store")
 }
 
 func Logout(r *web.Request) *web.Response {
 	if err := services.From(r).Accounts.Logout(r, r.BearerToken()); err != nil {
-		return web.Fail(err)
+		return apiresponse.Error(err)
 	}
 
 	return web.NoContent()

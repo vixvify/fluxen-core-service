@@ -2,13 +2,12 @@ package queuejobs
 
 import (
 	"encoding/json/jsontext"
-	"errors"
-	"net/http"
 	"regexp"
 
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 
+	"app/handlers/apiresponse"
 	"app/models"
 	"app/services"
 )
@@ -35,10 +34,10 @@ func List(r *web.Request) *web.Response {
 
 	jobs, err := services.From(r).QueueJobs.List(r, models.CurrentUser(r).ID, filter.Status, r.Page(25))
 	if err != nil {
-		return web.Fail(err)
+		return apiresponse.Error(err)
 	}
 
-	return web.JSON(jobs)
+	return apiresponse.Paginated(jobs)
 }
 
 func Enqueue(r *web.Request) *web.Response {
@@ -48,10 +47,10 @@ func Enqueue(r *web.Request) *web.Response {
 	}
 	job, err := services.From(r).QueueJobs.Create(r, models.CurrentUser(r).ID, form.Type.Value, form.Payload)
 	if err != nil {
-		return web.Fail(err)
+		return apiresponse.Error(err)
 	}
 
-	return web.JSON(job).WithStatus(http.StatusCreated)
+	return apiresponse.Created(job)
 }
 
 func Get(r *web.Request) *web.Response {
@@ -60,16 +59,14 @@ func Get(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	job, err := services.From(r).QueueJobs.Find(r, models.CurrentUser(r).ID, id)
-	if errors.Is(err, services.ErrQueueJobNotFound) {
-		return web.Abort(http.StatusNotFound)
-	}
 	if err != nil {
-		return web.Fail(err)
+		return apiresponse.Error(err)
 	}
 
-	return web.JSON(job)
+	return apiresponse.OK(job)
 }
 
+//openapi:response 409 @error "Only pending jobs can be edited."
 func Update(r *web.Request) *web.Response {
 	id, err := r.PathInt("job")
 	if err != nil {
@@ -86,10 +83,10 @@ func Update(r *web.Request) *web.Response {
 
 	job, err := services.From(r).QueueJobs.Update(r, models.CurrentUser(r).ID, id, jobType, form.Payload)
 	if err != nil {
-		return jobWriteFailure(err, "Only pending jobs can be edited.")
+		return apiresponse.Error(err)
 	}
 
-	return web.JSON(job)
+	return apiresponse.OK(job)
 }
 
 func Cancel(r *web.Request) *web.Response {
@@ -98,21 +95,10 @@ func Cancel(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if err := services.From(r).QueueJobs.Cancel(r, models.CurrentUser(r).ID, id); err != nil {
-		return jobWriteFailure(err, "Only pending jobs can be canceled.")
+		return apiresponse.Error(err)
 	}
 
 	return web.NoContent()
-}
-
-func jobWriteFailure(err error, conflictMessage string) *web.Response {
-	switch {
-	case errors.Is(err, services.ErrQueueJobNotFound):
-		return web.Abort(http.StatusNotFound)
-	case errors.Is(err, services.ErrQueueJobNotPending):
-		return web.Abortf(http.StatusConflict, "%s", conflictMessage)
-	default:
-		return web.Fail(err)
-	}
 }
 
 func readJobInput(r *web.Request, creating bool) (jobInput, *web.Response) {

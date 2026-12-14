@@ -10,11 +10,17 @@ export interface QueueJob {
     updated_at: string;
 }
 
-export interface JobPage {
-    data: QueueJob[];
+interface Pagination {
     total: number;
     current_page: number;
     last_page: number;
+    per_page: number;
+}
+
+export interface APIEnvelope<T> {
+    success: true;
+    data: T;
+    meta?: Pagination;
 }
 
 export interface Account {
@@ -45,8 +51,7 @@ interface APIOptions extends RequestInit {
     token?: string;
 }
 
-interface APIResult<T> {
-    data: T;
+interface APIResult<T> extends Pick<APIEnvelope<T>, 'data' | 'meta'> {
     text: string;
 }
 
@@ -71,7 +76,9 @@ export async function requestAPI<T>(path: string, { token, ...options }: APIOpti
         throw new APIError(response.status, details || error.message || fallback);
     }
 
-    return { data: (text ? JSON.parse(text) : undefined) as T, text };
+    if (response.status === 204) return { data: undefined as T, text };
+    const body = JSON.parse(text) as APIEnvelope<T>;
+    return { data: body.data, meta: body.meta, text };
 }
 
 export function errorMessage(error: unknown): string {
@@ -110,7 +117,10 @@ export function useAPIQuery<T>(path: string, poll = false) {
 
         const controller = new AbortController();
         const token = session.token.access_token;
+        let inFlight = false;
         async function load(scope: Session) {
+            if (inFlight) return;
+            inFlight = true;
             try {
                 const response = await requestAPI<T>(path, { token, signal: controller.signal });
                 if (!controller.signal.aborted) setResult({ scope, path, revision, result: response });
@@ -118,6 +128,8 @@ export function useAPIQuery<T>(path: string, poll = false) {
                 if (controller.signal.aborted) return;
                 if (error instanceof APIError && error.status === 401) expire(token);
                 else setResult({ scope, path, revision, error: errorMessage(error) });
+            } finally {
+                inFlight = false;
             }
         }
 
@@ -137,6 +149,7 @@ export function useAPIQuery<T>(path: string, poll = false) {
 
     return {
         data: current?.result?.data,
+        meta: current?.result?.meta,
         text: current?.result?.text,
         error: current?.error,
         loading: session !== null && current?.revision !== revision,
