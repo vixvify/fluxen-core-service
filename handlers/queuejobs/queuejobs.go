@@ -102,6 +102,7 @@ func Update(r *web.Request) *web.Response {
 	return apiresponse.OK(job)
 }
 
+//openapi:response 409 @error "Only pending jobs can be canceled."
 func Cancel(r *web.Request) *web.Response {
 	id, err := r.PathInt("job")
 	if err != nil {
