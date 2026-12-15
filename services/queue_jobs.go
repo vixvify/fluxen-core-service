@@ -19,6 +19,10 @@ func (q QueueJobs) List(ctx context.Context, userID int64, queue string, status 
 	return q.repository.List(ctx, userID, queue, status, page)
 }
 
+func (q QueueJobs) ListQueues(ctx context.Context, userID int64, page pagination.Page) (*pagination.Paginator[models.QueueSummary], error) {
+	return q.repository.ListQueues(ctx, userID, page)
+}
+
 func (q QueueJobs) Create(ctx context.Context, userID int64, queue, jobType string, payload jsontext.Value, priority int) (models.QueueJob, error) {
 	if queue == "" {
 		queue = models.DefaultQueue

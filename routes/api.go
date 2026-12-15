@@ -12,6 +12,7 @@ import (
 	authhandlers "app/handlers/auth"
 	"app/handlers/jobclaims"
 	"app/handlers/queuejobs"
+	"app/handlers/queues"
 )
 
 func API(route *routing.Router, cfg *config.Config) {
@@ -28,6 +29,7 @@ func API(route *routing.Router, cfg *config.Config) {
 	signedIn := route.Middleware(auth.Via(authhandlers.UserFromBearerToken))
 	signedIn.Get("/auth/me", authhandlers.GetProfile)
 	signedIn.Post("/auth/logout", authhandlers.Logout)
+	signedIn.Get("/queues", queues.List)
 
 	jobs := signedIn.Prefix("/jobs")
 	jobs.Get("/", queuejobs.List)

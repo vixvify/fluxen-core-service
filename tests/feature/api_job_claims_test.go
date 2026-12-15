@@ -34,6 +34,10 @@ func TestWorkersClaimJobsByQueueTypeAndPriority(t *testing.T) {
 	claimJob(t, owner, "reports", "mailer", "email.send", email.ID)
 	claimJob(t, owner, "", "default-worker", "report.generate", defaultJob.ID)
 	owner.GetJSON("/api/jobs?status=running&queue=reports").AssertOK().AssertJSONCount("data", 4)
+	owner.GetJSON("/api/queues").AssertOK().AssertJSONCount("data", 2).AssertJSONPath("meta.total", 2).
+		AssertJSONPath("data.0.queue", "default").AssertJSONPath("data.0.running", 1).
+		AssertJSONPath("data.1.queue", "reports").AssertJSONPath("data.1.running", 4)
+	other.GetJSON("/api/queues").AssertOK().AssertJSONCount("data", 0)
 	owner.PatchJSON(fmt.Sprintf("/api/jobs/%d", first.ID), map[string]int{"priority": 100}).AssertConflict()
 	owner.DeleteJSON(fmt.Sprintf("/api/jobs/%d", first.ID)).AssertConflict()
 
