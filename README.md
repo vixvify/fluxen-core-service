@@ -25,22 +25,55 @@ Send JSON bodies with `Content-Type: application/json`. After login, use `Author
 | `POST /api/auth/login` | `email`, `password` | `200` with `access_token`, `token_type`, `expires_at` |
 | `GET /api/auth/me` | Bearer token | `200` with the current user |
 | `POST /api/auth/logout` | Bearer token | `204` |
-| `POST /api/jobs` | `type` and `payload` | `201` with a `pending` job |
-| `GET /api/jobs` | Optional `status` (`pending` or `canceled`) and `page` | `200` with 25 jobs per page, newest first |
+| `POST /api/jobs` | `type`, `payload`, optional `queue` and `priority` | `201` with a `pending` job |
+| `GET /api/jobs` | Optional `queue`, `status`, and `page` | `200` with 25 jobs per page, newest first |
 | `GET /api/jobs/{id}` | Bearer token | `200` with the job |
-| `PATCH /api/jobs/{id}` | `type`, `payload`, or both | `200` with the updated job |
+| `PATCH /api/jobs/{id}` | Any of `type`, `payload`, `queue`, or `priority` | `200` with the updated job |
 | `DELETE /api/jobs/{id}` | Bearer token | `204` after canceling the job |
+| `GET /api/queues` | Optional `page` | `200` with per-status job counts for up to 25 queues per page |
 
-Registration requires a password of at least 12 characters and at most 72 bytes. All job routes require authentication and are scoped to the current user. A `payload` is a JSON object. A job `type` starts with a letter or digit and accepts up to 100 ASCII letters, digits, and `._:-` characters. The create and update endpoints accept request bodies up to 64 KiB.
+Registration requires a password of at least 12 characters and at most 72 bytes. Job, queue, and worker routes require authentication and are scoped to the current user. A `payload` is a JSON object. Job types, queue names, and worker IDs start with a letter or digit and accept up to 100 ASCII letters, digits, and `._:-` characters. The job create and update endpoints accept request bodies up to 64 KiB.
 
 ```json
 {
+  "queue": "notifications",
   "type": "email.send",
+  "priority": 20,
   "payload": { "recipient_id": 42 }
 }
 ```
 
-`PATCH` updates a pending job and replaces its payload when one is supplied. Cancellation keeps the record accessible as `canceled` and returns `204` again if the same job is already canceled. Cross-account job IDs return `404`. Attempting to edit a canceled job returns `409`.
+Jobs enter the `default` queue when no queue is supplied. A named queue appears in `GET /api/queues` once a job uses that name. Priority is an integer from `0` to `100` and defaults to `0`. Workers receive higher-priority jobs first, with older jobs first at equal priority. `GET /api/jobs` accepts `pending`, `running`, `completed`, `failed`, and `canceled` as status filters.
+
+Only pending jobs can be edited or canceled. `PATCH` replaces the payload when one is supplied. Cancellation keeps the record accessible as `canceled` and returns `204` again if the same job is already canceled. Requests to edit or cancel an ineligible job return `409`. Cross-account job IDs return `404`.
+
+### External workers
+
+Run workers alongside your application code and use an account bearer token that can access the jobs they handle. Each worker calls the claim endpoint when it has capacity, with the queue it serves and the job types it can process. Multiple workers can poll the same queue concurrently. Workers should back off between empty polls.
+
+| Method and path | Body | Success |
+| --- | --- | --- |
+| `POST /api/worker/claims` | `worker_id`, `types` (1–32 names), optional `queue` (defaults to `default`) | `201` with `data.job` and `data.lease_token`, or `204` when no matching job is available |
+| `PATCH /api/worker/claims/{id}/lease` | `lease_token` | `200` with the job and its refreshed `lease_expires_at` |
+| `POST /api/worker/claims/{id}/outcome` | `lease_token`, `status` (`completed` or `failed`), optional `result` object for completed jobs or `error` and `retry` for failed jobs | `200` with the job after the transition |
+
+For example, a worker that sends email can claim its next job with `POST /api/worker/claims`.
+
+```json
+{"queue":"notifications","worker_id":"mailer-1","types":["email.send"]}
+```
+
+A claim moves the job to `running`, increments `attempts`, and issues a private lease token. Use both the returned job ID and that token to renew the 60-second lease or report the outcome. Renew before the deadline for long-running jobs. An expired or replaced token returns `409` for renewal or reporting.
+
+To acknowledge a completed job, send the following body to `POST /api/worker/claims/{id}/outcome`.
+
+```json
+{"lease_token":"<lease_token>","status":"completed","result":{"sent":true}}
+```
+
+For a retryable failure, report `{"lease_token":"<lease_token>","status":"failed","error":"Upstream service unavailable","retry":true}`. This puts the job back in `pending` when it has attempts remaining. A later poll can also reclaim a job whose lease expired. Jobs have up to three attempts. Once the limit is reached, a failure report ends the job immediately, and an expired lease is finalized as `failed` on a subsequent poll of the queue.
+
+The queue stores work in PostgreSQL and survives an API restart. Retries can execute a job more than once, so use the job ID as the idempotency key for side effects.
 
 ### Response format
 
@@ -56,7 +89,7 @@ Error responses contain `success: false` and a readable `message`. Validation fa
 {"success":false,"message":"The payload must be a JSON object.","errors":{"payload":["The payload must be a JSON object."]}}
 ```
 
-Logout and job cancellation return `204 No Content` with an empty body.
+Logout, job cancellation, and an empty worker poll return `204 No Content` with an empty body.
 
 Regenerate the OpenAPI contract with `npm run openapi:generate`.
 
