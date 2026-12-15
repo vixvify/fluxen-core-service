@@ -50,8 +50,10 @@ documentJSON(document.paths['/api/worker/claims/{job}/outcome'].post, {
         retry: { type: 'boolean', default: false, description: 'Requeue a failed job while attempts remain.' },
     },
     required: ['lease_token', 'status'],
-    if: { properties: { status: { const: 'failed' } } },
-    then: { required: ['error'] },
+    oneOf: [
+        { properties: { status: { const: 'completed' } } },
+        { properties: { status: { const: 'failed' } }, required: ['error'] },
+    ],
 });
 const statusFilter = jobs.get.parameters.find((parameter) => parameter.name === 'status');
 delete statusFilter['x-lenient'];

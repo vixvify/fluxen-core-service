@@ -465,11 +465,10 @@
                     {
                         "name": "status",
                         "in": "query",
-                        "description": "Ignored when it isn't valid.",
+                        "description": "Filter by job status.",
                         "schema": {
                             "$ref": "#/components/schemas/QueueJobStatus"
-                        },
-                        "x-lenient": true
+                        }
                     },
                     {
                         "name": "page",
@@ -534,6 +533,16 @@
                             }
                         }
                     },
+                    "400": {
+                        "description": "The JSON body is malformed or has an invalid field type.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
                     "401": {
                         "description": "The request isn't authenticated.",
                         "content": {
@@ -551,6 +560,37 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationError"
                                 }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "type": {
+                                        "type": "string",
+                                        "pattern": "^[0-9A-Za-z][\\-.0-:A-Z_a-z]{0,99}$"
+                                    },
+                                    "payload": {
+                                        "type": "object"
+                                    },
+                                    "queue": {
+                                        "type": "string",
+                                        "pattern": "^[0-9A-Za-z][\\-.0-:A-Z_a-z]{0,99}$",
+                                        "default": "default"
+                                    },
+                                    "priority": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 100,
+                                        "default": 0
+                                    }
+                                },
+                                "required": ["type", "payload"]
                             }
                         }
                     }
@@ -650,6 +690,16 @@
                             }
                         }
                     },
+                    "400": {
+                        "description": "The JSON body is malformed or has an invalid field type.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
                     "401": {
                         "description": "The request isn't authenticated.",
                         "content": {
@@ -690,6 +740,48 @@
                             }
                         }
                     }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "type": {
+                                        "type": "string",
+                                        "pattern": "^[0-9A-Za-z][\\-.0-:A-Z_a-z]{0,99}$"
+                                    },
+                                    "payload": {
+                                        "type": "object"
+                                    },
+                                    "queue": {
+                                        "type": "string",
+                                        "pattern": "^[0-9A-Za-z][\\-.0-:A-Z_a-z]{0,99}$"
+                                    },
+                                    "priority": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 100
+                                    }
+                                },
+                                "anyOf": [
+                                    {
+                                        "required": ["type"]
+                                    },
+                                    {
+                                        "required": ["payload"]
+                                    },
+                                    {
+                                        "required": ["queue"]
+                                    },
+                                    {
+                                        "required": ["priority"]
+                                    }
+                                ]
+                            }
+                        }
+                    }
                 }
             },
             "delete": {
@@ -727,6 +819,16 @@
                     },
                     "404": {
                         "description": "The resource wasn't found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Only pending jobs can be canceled.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -931,6 +1033,16 @@
                             }
                         }
                     },
+                    "400": {
+                        "description": "The JSON body is malformed or has an invalid field type.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
                     "401": {
                         "description": "The request isn't authenticated.",
                         "content": {
@@ -968,6 +1080,59 @@
                                 "schema": {
                                     "$ref": "#/components/schemas/ValidationError"
                                 }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "lease_token": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 128
+                                    },
+                                    "status": {
+                                        "enum": ["completed", "failed"]
+                                    },
+                                    "result": {
+                                        "type": "object",
+                                        "description": "Result of a completed job."
+                                    },
+                                    "error": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 1000,
+                                        "description": "Required when reporting a failure."
+                                    },
+                                    "retry": {
+                                        "type": "boolean",
+                                        "default": false,
+                                        "description": "Requeue a failed job while attempts remain."
+                                    }
+                                },
+                                "required": ["lease_token", "status"],
+                                "oneOf": [
+                                    {
+                                        "properties": {
+                                            "status": {
+                                                "const": "completed"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "properties": {
+                                            "status": {
+                                                "const": "failed"
+                                            }
+                                        },
+                                        "required": ["error"]
+                                    }
+                                ]
                             }
                         }
                     }
