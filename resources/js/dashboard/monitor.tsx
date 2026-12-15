@@ -30,7 +30,8 @@ export function Overview() {
     const running = useAPIQuery<QueueJob[]>('/api/jobs?status=running', true);
     const pendingCount = pending.meta?.total;
     const runningCount = running.meta?.total;
-    const distribution = pendingCount !== undefined && runningCount !== undefined ? pendingCount + runningCount : undefined;
+    const distribution =
+        pendingCount !== undefined && runningCount !== undefined ? pendingCount + runningCount : undefined;
     const fraction = distribution ? ((pendingCount ?? 0) * 100) / distribution : 0;
     const metrics = [
         { title: 'Total jobs', value: recent.meta?.total, icon: 'jobs', href: '/dashboard/jobs', tone: 'violet' },
@@ -128,10 +129,9 @@ export function Overview() {
                         <div
                             className="fx-donut"
                             style={{
-                                background:
-                                    distribution
-                                        ? `conic-gradient(var(--fx-accent) ${fraction}%, #e1e5ef 0)`
-                                        : undefined,
+                                background: distribution
+                                    ? `conic-gradient(var(--fx-accent) ${fraction}%, #e1e5ef 0)`
+                                    : undefined,
                             }}
                             aria-hidden="true"
                         >
@@ -179,7 +179,10 @@ export function Jobs() {
     const status = jobStatuses.find((value) => value === selection) ?? '';
     const queue = params.get('queue') ?? '';
     const page = Number(params.get('page')) || 1;
-    const { data, meta, error, loading, reload } = useAPIQuery<QueueJob[]>(jobListURL('/api/jobs', status, queue, page), true);
+    const { data, meta, error, loading, reload } = useAPIQuery<QueueJob[]>(
+        jobListURL('/api/jobs', status, queue, page),
+        true,
+    );
     const filters = [
         { label: 'All jobs', value: '' },
         ...jobStatuses.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) })),
@@ -187,7 +190,10 @@ export function Jobs() {
 
     return (
         <>
-            <Heading title="Jobs" description={queue ? `Jobs in the ${queue} queue.` : 'Browse the jobs submitted by your account.'} />
+            <Heading
+                title="Jobs"
+                description={queue ? `Jobs in the ${queue} queue.` : 'Browse the jobs submitted by your account.'}
+            />
             <section className="fx-card">
                 <div className="fx-card-head fx-toolbar">
                     <div className="fx-filters" aria-label="Filter by job status">
@@ -444,11 +450,16 @@ export function Queues() {
                                 {queues.data.map((queue) => (
                                     <tr key={queue.queue}>
                                         <td>
-                                            <Link className="fx-inline-link" href={jobListURL('/dashboard/jobs', '', queue.queue)}>
+                                            <Link
+                                                className="fx-inline-link"
+                                                href={jobListURL('/dashboard/jobs', '', queue.queue)}
+                                            >
                                                 {queue.queue}
                                             </Link>
                                         </td>
-                                        {jobStatuses.map((status) => <td key={status}>{queue[status].toLocaleString('en')}</td>)}
+                                        {jobStatuses.map((status) => (
+                                            <td key={status}>{queue[status].toLocaleString('en')}</td>
+                                        ))}
                                     </tr>
                                 ))}
                             </tbody>
@@ -457,20 +468,30 @@ export function Queues() {
                 ) : queues.loading ? (
                     <Busy label="Loading queues…" />
                 ) : (
-                    <Empty icon="queues" title="No queues yet"><NewJobLink /></Empty>
+                    <Empty icon="queues" title="No queues yet">
+                        <NewJobLink />
+                    </Empty>
                 )}
                 {meta && (meta.last_page > 1 || meta.current_page > 1) && (
                     <div className="fx-pagination">
                         <span>{meta.total.toLocaleString('en')} queues</span>
                         <div>
                             {meta.current_page > 1 && (
-                                <Link className="fx-button fx-secondary" href={`/dashboard/queues?page=${meta.current_page - 1}`}>
+                                <Link
+                                    className="fx-button fx-secondary"
+                                    href={`/dashboard/queues?page=${meta.current_page - 1}`}
+                                >
                                     Previous
                                 </Link>
                             )}
-                            <span>Page {meta.current_page} of {meta.last_page}</span>
+                            <span>
+                                Page {meta.current_page} of {meta.last_page}
+                            </span>
                             {meta.current_page < meta.last_page && (
-                                <Link className="fx-button fx-secondary" href={`/dashboard/queues?page=${meta.current_page + 1}`}>
+                                <Link
+                                    className="fx-button fx-secondary"
+                                    href={`/dashboard/queues?page=${meta.current_page + 1}`}
+                                >
                                     Next
                                 </Link>
                             )}
@@ -498,22 +519,41 @@ export function Workers() {
                     </Link>
                 </div>
                 {!session ? (
-                    <Empty icon="workers" title="Sign in to view assignments"><SignInButton /></Empty>
+                    <Empty icon="workers" title="Sign in to view assignments">
+                        <SignInButton />
+                    </Empty>
                 ) : jobs.error ? (
                     <Notice message={jobs.error} />
                 ) : jobs.data?.length ? (
                     <div className="fx-table-wrap">
                         <table className="fx-table">
-                            <thead><tr><th>Worker</th><th>Job</th><th>Queue</th><th>Lease expires</th></tr></thead>
+                            <thead>
+                                <tr>
+                                    <th>Worker</th>
+                                    <th>Job</th>
+                                    <th>Queue</th>
+                                    <th>Lease expires</th>
+                                </tr>
+                            </thead>
                             <tbody>
                                 {jobs.data.map((job) => (
                                     <tr key={job.id}>
-                                        <td><strong>{job.worker_id}</strong></td>
-                                        <td><Link className="fx-inline-link" href={`/dashboard/jobs/${job.id}`}>#{job.id}</Link></td>
+                                        <td>
+                                            <strong>{job.worker_id}</strong>
+                                        </td>
+                                        <td>
+                                            <Link className="fx-inline-link" href={`/dashboard/jobs/${job.id}`}>
+                                                #{job.id}
+                                            </Link>
+                                        </td>
                                         <td>{job.queue}</td>
-                                        <td>{job.lease_expires_at && (
-                                            <time dateTime={job.lease_expires_at}>{formatDate(job.lease_expires_at)}</time>
-                                        )}</td>
+                                        <td>
+                                            {job.lease_expires_at && (
+                                                <time dateTime={job.lease_expires_at}>
+                                                    {formatDate(job.lease_expires_at)}
+                                                </time>
+                                            )}
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>

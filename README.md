@@ -53,9 +53,9 @@ Run workers alongside your application code and use an account bearer token that
 
 | Method and path | Body | Success |
 | --- | --- | --- |
-| `POST /api/worker/claims` | `worker_id`, `types` (1–32 names), optional `queue` (defaults to `default`) | `201` with `data.job` and `data.lease_token`, or `204` when no matching job is available |
+| `POST /api/worker/claims` | `worker_id`, `types` (1–25 names), optional `queue` (defaults to `default`) | `201` with `data.job` and `data.lease_token`, or `204` when no matching job is available |
 | `PATCH /api/worker/claims/{id}/lease` | `lease_token` | `200` with the job and its refreshed `lease_expires_at` |
-| `POST /api/worker/claims/{id}/outcome` | `lease_token`, `status` (`completed` or `failed`), optional `result` object for completed jobs or `error` and `retry` for failed jobs | `200` with the job after the transition |
+| `POST /api/worker/claims/{id}/outcome` | `lease_token` and `status`. For `completed`, an optional `result` object. For `failed`, an `error` message and optional `retry`. | `200` with the job after the transition |
 
 For example, a worker that sends email can claim its next job with `POST /api/worker/claims`.
 

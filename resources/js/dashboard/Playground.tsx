@@ -43,7 +43,9 @@ export default function Playground() {
         }
         const queueName = queue.trim() || 'default';
         if (!queueNamePattern.test(queueName)) {
-            setError('Enter a queue name with up to 100 letters, digits, or ._:- characters, starting with a letter or digit.');
+            setError(
+                'Enter a queue name with up to 100 letters, digits, or ._:- characters, starting with a letter or digit.',
+            );
             return;
         }
         const priorityValue = Number(priority);
