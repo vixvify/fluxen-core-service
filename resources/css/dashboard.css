@@ -741,6 +741,18 @@
     background: #fff4de;
     color: #825116;
 }
+.fx-status-running {
+    background: #f0edfc;
+    color: #5843a5;
+}
+.fx-status-completed {
+    background: #e3f7ec;
+    color: #246044;
+}
+.fx-status-failed {
+    background: #fbe9eb;
+    color: #993747;
+}
 .fx-toolbar {
     padding-block: 11px;
 }

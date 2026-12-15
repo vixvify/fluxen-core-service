@@ -11,11 +11,13 @@ const examples = {
     'webhook.deliver': '{\n  "event": "job.created",\n  "subscription_id": 7\n}',
 };
 
-const typePattern = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
+const queueNamePattern = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
 
 export default function Playground() {
     const { session, expire } = useDashboardAuth();
     const [type, setType] = useState('email.send');
+    const [queue, setQueue] = useState('default');
+    const [priority, setPriority] = useState('0');
     const [payload, setPayload] = useState(examples['email.send']);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -33,10 +35,20 @@ export default function Playground() {
         setResult(null);
 
         const jobType = type.trim();
-        if (!typePattern.test(jobType)) {
+        if (!queueNamePattern.test(jobType)) {
             setError(
                 'Enter a job type with up to 100 letters, digits, or ._:- characters, starting with a letter or digit.',
             );
+            return;
+        }
+        const queueName = queue.trim() || 'default';
+        if (!queueNamePattern.test(queueName)) {
+            setError('Enter a queue name with up to 100 letters, digits, or ._:- characters, starting with a letter or digit.');
+            return;
+        }
+        const priorityValue = Number(priority);
+        if (!Number.isInteger(priorityValue) || priorityValue < 0 || priorityValue > 100) {
+            setError('Enter a priority from 0 to 100.');
             return;
         }
         try {
@@ -51,7 +63,8 @@ export default function Playground() {
         }
 
         // Submit the original JSON so numeric values retain their precision.
-        const body = `{"type":${JSON.stringify(jobType)},"payload":${payload.trim()}}`;
+        const fields = JSON.stringify({ type: jobType, queue: queueName, priority: priorityValue });
+        const body = `${fields.slice(0, -1)},"payload":${payload.trim()}}`;
         const token = session.token.access_token;
         setBusy(true);
         try {
@@ -99,6 +112,27 @@ export default function Playground() {
                                 value={type}
                                 maxLength={100}
                                 onChange={(e) => setType(e.currentTarget.value)}
+                                disabled={busy || !session}
+                            />
+                        </label>
+                        <label>
+                            Queue
+                            <input
+                                value={queue}
+                                maxLength={100}
+                                placeholder="default"
+                                onChange={(e) => setQueue(e.currentTarget.value)}
+                                disabled={busy || !session}
+                            />
+                        </label>
+                        <label>
+                            Priority
+                            <input
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={priority}
+                                onChange={(e) => setPriority(e.currentTarget.value)}
                                 disabled={busy || !session}
                             />
                         </label>

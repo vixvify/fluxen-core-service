@@ -1,14 +1,23 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 
-export type JobStatus = 'pending' | 'canceled';
+export const jobStatuses = ['pending', 'running', 'completed', 'failed', 'canceled'] as const;
+export type JobStatus = (typeof jobStatuses)[number];
 
 export interface QueueJob {
     id: number;
+    queue: string;
     type: string;
     status: JobStatus;
+    priority: number;
+    attempts: number;
+    worker_id: string | null;
+    lease_expires_at: string | null;
+    last_error: string | null;
     created_at: string;
     updated_at: string;
 }
+
+export type QueueSummary = { queue: string } & Record<JobStatus, number>;
 
 interface Pagination {
     total: number;

@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react';
 
 import Playground from '../dashboard/Playground';
 import { useDashboardAuth } from '../dashboard/api';
-import { JobDetails, Jobs, ManagementPage, Overview, Queues } from '../dashboard/monitor';
+import { JobDetails, Jobs, ManagementPage, Overview, Queues, Workers } from '../dashboard/monitor';
 import { sections, type DashboardSection } from '../dashboard/navigation';
 import DashboardLayout from '../layouts/DashboardLayout';
 
@@ -21,11 +21,11 @@ function Dashboard(props: Props) {
                 <JobDetails key={`${session?.token.access_token ?? 'guest'}:${props.jobId}`} jobId={props.jobId} />
             )}
             {props.section === 'queues' && <Queues />}
+            {props.section === 'workers' && <Workers />}
             {props.section === 'playground' && <Playground key={session?.token.access_token ?? 'guest'} />}
-            {(props.section === 'workers' ||
-                props.section === 'scheduled' ||
-                props.section === 'projects' ||
-                props.section === 'keys') && <ManagementPage section={props.section} />}
+            {(props.section === 'scheduled' || props.section === 'projects' || props.section === 'keys') && (
+                <ManagementPage section={props.section} />
+            )}
         </>
     );
 }
