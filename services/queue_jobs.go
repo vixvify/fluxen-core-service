@@ -15,12 +15,17 @@ type QueueJobs struct {
 	repository repositories.QueueJobs
 }
 
-func (q QueueJobs) List(ctx context.Context, userID int64, status models.QueueJobStatus, page pagination.Page) (*pagination.Paginator[models.QueueJob], error) {
-	return q.repository.List(ctx, userID, status, page)
+func (q QueueJobs) List(ctx context.Context, userID int64, queue string, status models.QueueJobStatus, page pagination.Page) (*pagination.Paginator[models.QueueJob], error) {
+	return q.repository.List(ctx, userID, queue, status, page)
 }
 
-func (q QueueJobs) Create(ctx context.Context, userID int64, jobType string, payload jsontext.Value) (models.QueueJob, error) {
-	return q.repository.Create(ctx, userID, jobType, payload, models.QueueJobPending)
+func (q QueueJobs) Create(ctx context.Context, userID int64, queue, jobType string, payload jsontext.Value, priority int) (models.QueueJob, error) {
+	if queue == "" {
+		queue = models.DefaultQueue
+	}
+	return q.repository.Create(ctx, models.QueueJob{
+		UserID: userID, Queue: queue, Type: jobType, Payload: db.NewJSON(payload), Priority: priority, Status: models.QueueJobPending,
+	})
 }
 
 func (q QueueJobs) Find(ctx context.Context, userID, jobID int64) (models.QueueJob, error) {
@@ -31,9 +36,9 @@ func (q QueueJobs) Find(ctx context.Context, userID, jobID int64) (models.QueueJ
 	return job, nil
 }
 
-func (q QueueJobs) Update(ctx context.Context, userID, jobID int64, jobType *string, payload jsontext.Value) (models.QueueJob, error) {
+func (q QueueJobs) Update(ctx context.Context, userID, jobID int64, queue, jobType *string, payload jsontext.Value, priority *int) (models.QueueJob, error) {
 	job, err := q.repository.UpdateIfStatus(ctx, userID, jobID, models.QueueJobPending, repositories.QueueJobChanges{
-		Type: jobType, Payload: payload,
+		Queue: queue, Type: jobType, Payload: payload, Priority: priority,
 	})
 	if err != nil {
 		return job, jobLookupError(err)

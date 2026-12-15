@@ -10,6 +10,7 @@ import (
 
 	"app/handlers/apiresponse"
 	authhandlers "app/handlers/auth"
+	"app/handlers/jobclaims"
 	"app/handlers/queuejobs"
 )
 
@@ -34,6 +35,11 @@ func API(route *routing.Router, cfg *config.Config) {
 	jobs.Get("/{job}", queuejobs.Get)
 	jobs.Patch("/{job}", queuejobs.Update).Limits(web.Limits{Body: 64 << 10})
 	jobs.Delete("/{job}", queuejobs.Cancel)
+
+	claims := signedIn.Prefix("/worker/claims")
+	claims.Post("/", jobclaims.Claim).Limits(web.Limits{Body: 8 << 10})
+	claims.Patch("/{job}/lease", jobclaims.Renew).Limits(web.Limits{Body: 2 << 10})
+	claims.Post("/{job}/outcome", jobclaims.Report).Limits(web.Limits{Body: 64 << 10})
 }
 
 func version(*web.Request) *web.Response {

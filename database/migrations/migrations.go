@@ -8,4 +8,5 @@ var All = []db.Migration{
 	{Name: "0001_01_01_000002_create_jobs_table", Run: createJobsTable},
 	{Name: "0001_01_01_000003_create_api_tokens_table", Run: createAPITokensTable},
 	{Name: "0001_01_01_000004_create_queue_jobs_table", Run: createQueueJobsTable},
+	{Name: "0001_01_01_000005_add_queue_job_leases", Run: addQueueJobLeases},
 }
