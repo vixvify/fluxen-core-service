@@ -10,7 +10,13 @@
             "name": "Auth"
         },
         {
+            "name": "Jobclaims"
+        },
+        {
             "name": "Queuejobs"
+        },
+        {
+            "name": "Queues"
         },
         {
             "name": "Version"
@@ -384,6 +390,61 @@
                 }
             }
         },
+        "/api/queues": {
+            "get": {
+                "operationId": "queues.list",
+                "tags": ["Queues"],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "The number of the page to read. A page holds 25 items.",
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EnvelopeQueueSummaryList"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "The request isn't authenticated.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request body failed validation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/api/jobs": {
             "get": {
                 "operationId": "queuejobs.list",
@@ -394,6 +455,13 @@
                     }
                 ],
                 "parameters": [
+                    {
+                        "name": "queue",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
                     {
                         "name": "status",
                         "in": "query",
@@ -679,6 +747,232 @@
                     }
                 }
             }
+        },
+        "/api/worker/claims": {
+            "post": {
+                "operationId": "jobclaims.claim",
+                "summary": "Reserves the highest-priority eligible job for one worker",
+                "tags": ["Jobclaims"],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/claimInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "headers": {
+                            "Cache-Control": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "examples": ["no-store"]
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EnvelopeQueueJobClaim"
+                                }
+                            }
+                        }
+                    },
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "401": {
+                        "description": "The request isn't authenticated.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request body failed validation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/worker/claims/{job}/lease": {
+            "patch": {
+                "operationId": "jobclaims.renew",
+                "summary": "Extends the deadline of an active claim without using another attempt",
+                "tags": ["Jobclaims"],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "job",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/leaseInput"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EnvelopeQueueJob"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "The request isn't authenticated.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The resource wasn't found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "This worker lease is no longer active.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request body failed validation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/worker/claims/{job}/outcome": {
+            "post": {
+                "operationId": "jobclaims.report",
+                "summary": "Records the outcome of the active claim and releases it",
+                "tags": ["Jobclaims"],
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "job",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EnvelopeQueueJob"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "The request isn't authenticated.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "The resource wasn't found.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "This worker lease is no longer active.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The request body failed validation.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -718,6 +1012,22 @@
                 },
                 "required": ["success", "data"]
             },
+            "EnvelopeQueueJobClaim": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "const": true
+                    },
+                    "data": {
+                        "$ref": "#/components/schemas/QueueJobClaim"
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/Pagination"
+                    }
+                },
+                "required": ["success", "data"]
+            },
             "EnvelopeQueueJobList": {
                 "type": "object",
                 "properties": {
@@ -729,6 +1039,25 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/QueueJob"
+                        }
+                    },
+                    "meta": {
+                        "$ref": "#/components/schemas/Pagination"
+                    }
+                },
+                "required": ["success", "data"]
+            },
+            "EnvelopeQueueSummaryList": {
+                "type": "object",
+                "properties": {
+                    "success": {
+                        "type": "boolean",
+                        "const": true
+                    },
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/QueueSummary"
                         }
                     },
                     "meta": {
@@ -813,12 +1142,34 @@
                         "type": "integer",
                         "format": "int64"
                     },
+                    "queue": {
+                        "type": "string"
+                    },
                     "type": {
                         "type": "string"
                     },
                     "payload": {},
                     "status": {
                         "$ref": "#/components/schemas/QueueJobStatus"
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "attempts": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "worker_id": {
+                        "type": ["string", "null"]
+                    },
+                    "lease_expires_at": {
+                        "type": ["string", "null"],
+                        "format": "date-time"
+                    },
+                    "result": {},
+                    "last_error": {
+                        "type": ["string", "null"]
                     },
                     "created_at": {
                         "type": "string",
@@ -829,11 +1180,66 @@
                         "format": "date-time"
                     }
                 },
-                "required": ["id", "type", "payload", "status", "created_at", "updated_at"]
+                "required": [
+                    "id",
+                    "queue",
+                    "type",
+                    "payload",
+                    "status",
+                    "priority",
+                    "attempts",
+                    "worker_id",
+                    "lease_expires_at",
+                    "result",
+                    "last_error",
+                    "created_at",
+                    "updated_at"
+                ]
+            },
+            "QueueJobClaim": {
+                "type": "object",
+                "properties": {
+                    "job": {
+                        "$ref": "#/components/schemas/QueueJob"
+                    },
+                    "lease_token": {
+                        "type": "string"
+                    }
+                },
+                "required": ["job", "lease_token"]
             },
             "QueueJobStatus": {
                 "type": "string",
-                "enum": ["pending", "canceled"]
+                "enum": ["pending", "running", "completed", "failed", "canceled"]
+            },
+            "QueueSummary": {
+                "type": "object",
+                "properties": {
+                    "queue": {
+                        "type": "string"
+                    },
+                    "pending": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "running": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "completed": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "failed": {
+                        "type": "integer",
+                        "format": "int64"
+                    },
+                    "canceled": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                },
+                "required": ["queue", "pending", "running", "completed", "failed", "canceled"]
             },
             "User": {
                 "type": "object",
@@ -888,6 +1294,32 @@
                 },
                 "required": ["success", "message"]
             },
+            "claimInput": {
+                "type": "object",
+                "properties": {
+                    "queue": {
+                        "type": "string",
+                        "pattern": "^[0-9A-Za-z][\\-.0-:A-Z_a-z]{0,99}$"
+                    },
+                    "worker_id": {
+                        "type": "string",
+                        "pattern": "^[0-9A-Za-z][\\-.0-:A-Z_a-z]{0,99}$",
+                        "minLength": 1
+                    },
+                    "types": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[0-9A-Za-z][\\-.0-:A-Z_a-z]{0,99}$",
+                            "minLength": 1
+                        },
+                        "minItems": 1,
+                        "maxItems": 25,
+                        "uniqueItems": true
+                    }
+                },
+                "required": ["worker_id", "types"]
+            },
             "credentials": {
                 "type": "object",
                 "properties": {
@@ -904,6 +1336,18 @@
                     }
                 },
                 "required": ["email", "password"]
+            },
+            "leaseInput": {
+                "type": "object",
+                "properties": {
+                    "lease_token": {
+                        "description": "Must be at most 128 characters, not counting surrounding whitespace.",
+                        "type": "string",
+                        "pattern": "^[\\s\\x85\\xA0]*[^\\s\\x85\\xA0](?:[\\s\\S]{0,126}[^\\s\\x85\\xA0])?[\\s\\x85\\xA0]*$",
+                        "minLength": 1
+                    }
+                },
+                "required": ["lease_token"]
             },
             "registration": {
                 "type": "object",
